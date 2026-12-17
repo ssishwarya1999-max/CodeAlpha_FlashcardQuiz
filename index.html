@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcard Quiz</title>
+<style>
+:root{--bg:#f3f6fb;--ink:#14213d;--card:#fff;--front:#1d3557;--back:#2a9d8f;--mut:#6b7a90;--line:#d9e1ec}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1621;--ink:#e8eef7;--card:#18232f;--mut:#93a3b8;--line:#2a3948}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:480px;padding:20px}
+h1{font-size:1.4rem;margin:8px 0 16px}
+.count{color:var(--mut);font-size:.9rem;margin-bottom:8px}
+.card{min-height:220px;border-radius:16px;padding:28px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.4rem;color:#fff;background:var(--front);transition:background .2s}
+.card.back{background:var(--back)}
+.card small{display:block;font-size:.8rem;opacity:.75;margin-bottom:10px}
+.row{display:flex;gap:10px;margin:14px 0}
+button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1rem;cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg);border:0}
+button.danger{color:#d62828}
+button:focus-visible,input:focus-visible{outline:3px solid #457b9d}
+form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:20px}
+input{width:100%;padding:10px;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:1rem}
+label{font-size:.85rem;color:var(--mut)}
+</style></head><body><main>
+<h1>Flashcard Quiz</h1>
+<div class="count" id="count"></div>
+<div class="card" id="card" aria-live="polite"></div>
+<div class="row"><button class="primary" id="show">Show Answer</button></div>
+<div class="row"><button id="prev">Previous</button><button id="next">Next</button></div>
+<div class="row"><button id="edit">Edit</button><button class="danger" id="del">Delete</button></div>
+<form id="form"><strong id="ftitle">Add a flashcard</strong>
+<label for="q">Question</label><input id="q" required>
+<label for="a">Answer</label><input id="a" required>
+<div class="row"><button class="primary" type="submit" id="save">Add card</button><button type="button" id="cancel" hidden>Cancel</button></div></form>
+<script>
+const DEF=[{q:"What does HTML stand for?",a:"HyperText Markup Language"},{q:"Which language adds interactivity to web pages?",a:"JavaScript"},{q:"What does CSS control?",a:"The styling and layout of a page"}];
+let cards=DEF,i=0,flipped=false,editing=false;
+try{const s=localStorage.getItem("cards");if(s)cards=JSON.parse(s)}catch(e){}
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem("cards",JSON.stringify(cards))}catch(e){}}
+function render(){
+ const empty=!cards.length;
+ $("count").textContent=empty?"No cards yet":`Card ${i+1} of ${cards.length}`;
+ const c=$("card");c.classList.toggle("back",flipped&&!empty);
+ c.innerHTML=empty?"Add your first card below.":`<div><small>${flipped?"Answer":"Question"}</small></div>`;
+ if(!empty)c.firstChild.append(document.createTextNode(flipped?cards[i].a:cards[i].q));
+ $("show").textContent=flipped?"Show Question":"Show Answer";
+ ["show","prev","next","edit","del"].forEach(k=>$(k).disabled=empty);
+}
+$("show").onclick=()=>{flipped=!flipped;render()};
+$("next").onclick=()=>{i=(i+1)%cards.length;flipped=false;render()};
+$("prev").onclick=()=>{i=(i-1+cards.length)%cards.length;flipped=false;render()};
+$("del").onclick=()=>{cards.splice(i,1);i=Math.max(0,Math.min(i,cards.length-1));flipped=false;save();render()};
+function reset(){editing=false;$("form").reset();$("ftitle").textContent="Add a flashcard";$("save").textContent="Add card";$("cancel").hidden=true}
+$("edit").onclick=()=>{editing=true;$("q").value=cards[i].q;$("a").value=cards[i].a;$("ftitle").textContent="Edit flashcard";$("save").textContent="Save changes";$("cancel").hidden=false;$("q").focus()};
+$("cancel").onclick=reset;
+$("form").onsubmit=e=>{e.preventDefault();const c={q:$("q").value.trim(),a:$("a").value.trim()};
+ if(editing)cards[i]=c;else{cards.push(c);i=cards.length-1}
+ flipped=false;save();reset();render()};
+render();
+</script></main></body></html>
